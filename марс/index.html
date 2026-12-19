@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>МарсАналитика — Прототип AI-системы для финдиректора</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+      <header class="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="Логотип" style="width: 36px; height: 36px; object-fit: contain; border-radius: 50%;" />
+      <span>МарсАналитика</span>
+      <span class="brand-badge">AI-помощник ФД</span>
+    </div>
+    <div class="top-tabs">
+      <button class="top-tab active" onclick="switchMainTab('prototype', this)">1. Интерактивный прототип</button>
+      <button class="top-tab" onclick="switchMainTab('specs', this)">2. Описание для разработки</button>
+      <button class="top-tab" onclick="switchMainTab('position', this)">3. Позиция и отклонённые варианты</button>
+    </div>
+  </header>
+
+  <div id="tab-prototype" class="view-container active">
+    <aside class="sidebar">
+      <button class="new-dialog-btn" onclick="resetToWelcome()">+ Новый вопрос к данным</button>
+      <div>
+        <div class="sidebar-section-title">Типовые отчёты (1С / BI)</div>
+        <div class="nav-item" onclick="loadQuestion(2)"><span>Выручка по юрлицам</span></div>
+        <div class="nav-item" onclick="loadQuestion(3)"><span>Налоговый календарь</span></div>
+        <div class="nav-item" onclick="loadQuestion(4)"><span>Реестр ДЗ и контрагентов</span></div>
+      </div>
+          <div>
+      <div class="sidebar-section-title">Сохранённые (AI-сценарии)</div>
+      <div id="saved-reports-list">
+        <div class="nav-item" onclick="loadQuestion(0)"><span>Кассовый разрыв Q3</span></div>
+      </div>
+    </div>
+
+    <div class="theme-footer">
+      <span id="theme-label">🌙 Тёмная тема</span>
+      <label class="theme-switch">
+        <input type="checkbox" id="theme-checkbox" onchange="toggleTheme()">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </aside>
+
+    <main class="main-workspace">
+      <div id="chat-area" class="chat-scroll"></div>
+
+      <!-- НИЖНЯЯ ОБЛАСТЬ ДИАЛОГА С ИКОНКАМИ (+, ФАЙЛ, МИКРОФОН) И ЖИВЫМ ВВОДОМ -->
+      <div class="input-bar">
+        <div class="quick-pills">
+          <button class="quick-pill" onclick="fillAndSend('Почему не хватило денег на налоги в III кв.?')">1. Нехватка средств на налоги</button>
+          <button class="quick-pill" onclick="fillAndSend('У кого сильнее выросла налоговая нагрузка?')">2. Налоговая нагрузка</button>
+          <button class="quick-pill" onclick="fillAndSend('Как изменилась выручка группы во II и III кв.?')">3. Выручка II–III кв.</button>
+          <button class="quick-pill" onclick="fillAndSend('Есть ли пени за просрочку налогов?')">4. Пени и просрочка</button>
+          <button class="quick-pill" onclick="fillAndSend('Есть ли общие контрагенты в группе?')">5. Общие контрагенты</button>
+        </div>
+
+        <div class="chat-composer">
+          <div id="attached-file-badge" class="attached-tag">
+            <span>📎 <span id="attached-file-name">Выгрузка_1С_Q3.xlsx</span></span>
+            <span class="remove-file" onclick="clearAttachedFile()" title="Убрать файл">×</span>
+          </div>
+
+          <div class="composer-row">
+            <input type="file" id="hidden-file-input" style="display:none" onchange="handleFileSelect(event)" />
+
+            <!-- Иконка ПЛЮС (быстрое действие / добавить источник) -->
+            <button class="icon-btn" title="Добавить источник данных или параметр" onclick="triggerPlusAction()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+
+            <!-- Иконка ФАЙЛ (прикрепить таблицу/выгрузку) -->
+            <button class="icon-btn" title="Прикрепить файл (Excel, CSV, PDF)" onclick="document.getElementById('hidden-file-input').click()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+            </button>
+
+            <!-- Поле живого текстового вопроса -->
+            <input id="free-text-input" class="chat-input" type="text" placeholder="Задайте любой вопрос по финансам группы компаний..." onkeydown="if(event.key==='Enter') handleUserMessage()" />
+
+            <!-- Иконка МИКРОФОН (голосовой ввод) -->
+            <button id="mic-btn" class="icon-btn" title="Голосовой ввод вопроса" onclick="toggleVoiceInput()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+            </button>
+
+            <!-- Кнопка отправки -->
+            <button class="send-btn" onclick="handleUserMessage()">
+              <span>Отправить</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="inspector-panel">
+      <div class="inspector-header">
+        <span class="inspector-title">Инспектор источников</span>
+        <span id="inspector-source-tag" class="inspector-tag">Выгрузка 1С</span>
+      </div>
+      <div id="inspector-content">
+        <div class="formula-card">Нажмите на любую цифру, сноску <span class="proof-link">1С</span> или плашку предупреждения в ответе, чтобы увидеть исходную таблицу, формулу расчёта и примечания.</div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="tab-specs" class="view-container">
+    <div class="doc-page"><div class="doc-sheet">
+      <h2>Спецификация для разработки: модуль «МарсАналитика»</h2>
+      <p><strong>Цель модуля:</strong> инструмент диалогового анализа управленческих данных группы (6 юрлиц) с верификацией расчётов и выявлением аномалий качества данных.</p>
+      <h3>1. Архитектура экрана (1440 px)</h3>
+      <ul>
+        <li><strong>Левый сайдбар (265 px):</strong> регламентные отчёты и сохранённые AI-сценарии рядом.</li>
+        <li><strong>Центральная лента:</strong> живой диалог с единым шаблоном карточки (Вывод → Плашка качества данных → 3 KPI → График → Сценарии действий → Чипсы уточнения) + нижний композер с прикреплением файлов и голосовым вводом.</li>
+        <li><strong>Правый инспектор (340 px):</strong> сырая таблица 1С с подсветкой ячеек, формулой и примечаниями.</li>
+      </ul>
+      <h3>2. Правила обработки грязных данных</h3>
+      <ul>
+        <li><strong>Разовые операции:</strong> при отклонении налоговой нагрузки >;3 п.п. система проверяет примечания (погашение отсрочки 2025 г. 38 млн ₽ у «Марс-Пром») и выводит номинальное и очищенное значения.</li>
+        <li><strong>Полнота периода:</strong> при отсутствии месяца («Марс-Агро» — нет сентября) прямое сравнение блокируется плашкой, предлагается расчёт <em>like-for-like</em>.</li>
+        <li><strong>Актуальность:</strong> если выгрузка старше 7 дней («Марс-Логистик» — 12 дней), выводится дисклеймер.</li>
+      </ul>
+    </div></div>
+  </div>
+
+  <div id="tab-position" class="view-container">
+    <div class="doc-page"><div class="doc-sheet">
+        <div class="meta-header">
+        <div><strong>Автор:</strong> Лидия Алексеева (UX/UI; AI)</div>
+        <div><strong>Контакты:</strong> <a href="mailto:lisua.alexeeva@yandex.ru" style="color: var(--accent-primary); text-decoration: none; font-weight: 600;">lisua.alexeeva@yandex.ru</a> </div>
+        <div><strong>Время на прототип:</strong> 4 ч 30 мин</div>
+      </div>
+
+
+        <h2>Этапы работы и методология решения</h2>
+        <ul>
+          <li><strong>1. Аудит исходного датасета (Data Discovery):</strong> проведена ручная сверка управленческих таблиц по 6 юрлицам за II–III кв. Выявлены 4 скрытые ловушки: кассовый разрыв из-за отсрочки 90 дней для ООО «Меридиан», разовое погашение отсрочки 2025 г. (38 млн ₽ у «Марс-Пром»), отсутствие сентября по «Марс-Агро» и отставание выгрузки 1С на 12 дней по «Марс-Логистик».</li>
+          <li><strong>2. Проектирование сценариев (Explainable AI):</strong> спроектирована архитектура, где каждый вывод подкреплён кликабельным источником и формулой расчёта, а неполные данные подсвечиваются предупреждениями.</li>
+          <li><strong>3. AI-assisted прототипирование и ТЗ:</strong> вместо статичных макетов в Figma собран рабочий HTML-прототип для проверки живого диалога, верификации расчётов и сохранения отчётов, а также описаны Data Quality Rules для разработки.</li>
+        </ul>
+
+        <h2>Сравнение концепций интерфейса (выбор архитектуры)</h2>
+        <table class="mini-table compare-table">
+          <thead>
+            <tr>
+              <th style="width:16%;">Критерий</th>
+              <th style="width:28%;">Вариант А: «Рабочий стол финдиректора» (Выбран)</th>
+              <th style="width:28%;">Вариант Б: «Фокусный AI-чат + Инспектор»</th>
+              <th style="width:28%;">Вариант В: «Визуальный конструктор гипотез»</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Компоновка</strong></td>
+              <td>Слева — сайдбар с типовыми и сохранёнными отчётами. По центру — лента диалога. Справа — выезжающая шторка «Источники и расчёты».</td>
+              <td>Двухколоночный интерфейс: слева история вопросов, по центру диалог, где каждый факт раскрывается аккордеоном внутри карточки.</td>
+              <td>Верхняя панель — строка запроса и фильтры-чипсы. Ниже — крупный дашборд-виджет, который перестраивается при уточнении.</td>
+            </tr>
+         
+      <tr>
+              <td><strong>Работа с пруфами</strong></td>
+              <td>Кликабельные сноски в тексте. По клику справа открывается исходная таблица с подсвеченной ячейкой и формулой расчёта.</td>
+              <td>Под каждым выводом кнопка «На чём основан вывод», разворачивающая мини-таблицу и плашку предупреждения.</td>
+              <td>На графиках и цифрах иконки статуса (зелёный — ок, жёлтый — данные неполные), по наведению — тултип с расчётом.</td>
+            </tr>
+            <tr>
+              <td><strong>Плюсы</strong></td>
+              <td>Размещает новые AI-отчёты рядом с типовыми и не перегружает главный экран сырыми таблицами.</td>
+              <td>Максимально привычный паттерн (как ChatGPT), минимум лишних элементов интерфейса.</td>
+              <td>Выглядит как классический дорогой BI-продукт, эффектно смотрится на защите.</td>
+            </tr>
+            <tr>
+              <td><strong>Минусы</strong></td>
+              <td>Чуть сложнее вёрстка (нужно продумывать состояния правой панели верификации).</td>
+              <td>При длинных таблицах внутри чата экран быстро уходит в длинный вертикальный скролл.</td>
+              <td>Сложнее наглядно показать текстовые причинно-следственные связи (например, про «Меридиан» и отсрочку 90 дней).</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Продуктовая позиция: директивные советы системы</h2>
+        <p><strong>Пожелание финдиректора:</strong> <em>«Пусть система сразу пишет, что делать. Например, "ограничить отгрузки Меридиану"»</em>.</p>
+        <p style="margin-top:8px;">Система не должна отдавать прямые приказы («запретить», «ограничить»), так как алгоритм не видит коммерческого контекста: стратегических договорённостей, маржинальности контракта или штрафов за срыв поставок. Вместо директив система формирует блок <strong>«Возможные сценарии действий»</strong> с оцифровкой денежного эффекта, оставляя управленческое решение за руководителем.</p>
+
+        <h3>Прочие отклонённые гипотезы</h3>
+        <ul>
+          <li><strong>Автоматическая скрытая очистка аномалий</strong> (вычет 38 млн ₽ отсрочки и достройка сентября без уведомления) — отклонено, так как расхождение цифр с бухгалтерией без пояснений разрушает доверие к AI.</li>
+          <li><strong>Вывод единого дашборда по всем 6 компаниям сразу</strong> — отклонено из-за визуального шума; показываются только юрлица, влияющие на проблему.</li>
+          <li><strong>Разработка 5 разных экранов под каждый вопрос</strong> — отклонено в пользу единого адаптивного шаблона карточки ответа.</li>
+        </ul>
+
+
+  <div id="save-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="font-size:16px;">Сохранить сценарий как отчёт</h3>
+      <p style="font-size:13px;color:var(--text-secondary);">Отчёт появится в левом меню рядом с типовыми отчётами.</p>
+      <input id="report-name-input" class="modal-input" type="text" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="save-btn" onclick="closeSaveModal()">Отмена</button>
+        <button class="send-btn" onclick="confirmSaveReport()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = [
+      {
+        id: 0, shortTitle: "Кассовый разрыв Q3",
+        keywords: ["налог", "не хватило", "средств", "разрыв", "деньг", "поступлен"],
+        question: "Почему в III кв. не хватило средств на уплату налогов в срок, хотя выручка выросла?",
+        defaultReportName: "Контроль кассового разрыва Q3",
+        alert: "Обнаружен кассовый разрыв: при росте выручки на +10,6% поступления отстали от начислений на 399 млн ₽ из-за роста ДЗ.",
+        summary: "Главная причина — кассовый разрыв в «Марс-Торг» и «Марс-Строй». В «Марс-Торг» выручка 825 млн ₽, но поступило 590 млн ₽ (-235 млн ₽). ДЗ выросла с 95 до 330 млн ₽ из-за увеличения отсрочки ООО «Меридиан» (65% ДЗ) с 30 до 90 дней.",
+        kpis: [
+          { label: "Выручка III кв.", value: "2 538 млн ₽", sub: "+10,6% ко II кв.", status: "good", proof: "q1_main" },
+          { label: "Поступления денег", value: "2 139 млн ₽", sub: "-399 млн ₽ к выручке", status: "bad", proof: "q1_main" },
+          { label: "Доля Меридиана в ДЗ", value: "214,5 млн ₽", sub: "Отсрочка 90 дней", status: "bad", proof: "q1_meridian" }
+        ],
+        chartTitle: "Соотношение выручки и поступлений в III кв. (млн ₽)",
+        bars: [
+          { name: "Марс-Торг (поступления / выручка)", valText: "590 из 825 млн ₽ (-235)", pct: 71, type: "danger", proof: "q1_main" },
+          { name: "Марс-Строй (поступления / выручка)", valText: "330 из 405 млн ₽ (-75)", pct: 81, type: "warn", proof: "q1_main" },
+          { name: "Марс-Пром (поступления / выручка)", valText: "840 из 860 млн ₽ (-20)", pct: 97, type: "", proof: "q1_main" }
+        ],
+        scenarios: [
+          "Сценарий 1: сократить отсрочку для ООО «Меридиан» с 90 до 45 дней (высвободит ~107 млн ₽).",
+          "Сценарий 2: покрыть налоговый разрыв «Марс-Торг» (33 млн ₽) за счёт резерва «Марс-Пром»."
+        ],
+        followup: { label: "Уточнить: детализировать долг ООО «Меридиан» по группе", reply: "Суммарный долг ООО «Меридиан» перед группой — 341,3 млн ₽: 214,5 млн ₽ перед «Марс-Торг» и 126,8 млн ₽ (65% от ДЗ 195 млн) перед «Марс-Строй»." },
+        proofs: {
+          q1_main: { tag: "1С: Управленческий баланс", rows: [["Компания","Выручка","Поступл.","Разрыв"],["Марс-Торг","825","590","-235"],["Марс-Строй","405","330","-75"]], note: "Дефицит на налоги: Торг 33 млн ₽ (упл. 41 из 74), Строй 16 млн ₽ (упл. 30 из 46)." },
+          q1_meridian: { tag: "Примечания к ДЗ", rows: [], note: "ООО «Меридиан»: 65% ДЗ «Марс-Торг» (214,5 млн ₽). Отсрочка увеличена с 30 до 90 дней." }
+        }
+      },
+      {
+        id: 1, shortTitle: "Налоговая нагрузка Q3",
+        keywords: ["нагрузк", "сильнее", "пром", "отсрочк", "38"],
+        question: "У какой компании сильнее всего выросла налоговая нагрузка в III квартале?",
+        defaultReportName: "Динамика налоговой нагрузки",
+        alert: "Аномалия в «Марс-Пром»: в налоги III кв. (112 млн ₽) включено разовое погашение отсрочки 2025 г. на 38 млн ₽.",
+        summary: "Номинально лидер — «Марс-Пром» (с 8,5% до 13,0%). После вычета разового платежа (38 млн ₽) его реальная нагрузка — 8,6% (+0,1 п.п.). Фактический лидер роста — «Марс-Строй»: с 10,8% до 11,4% (+0,6 п.п.).",
+        kpis: [
+          { label: "Марс-Пром (номинально)", value: "13,0%", sub: "112 млн ₽ (+4,5 п.п.)", status: "bad", proof: "q2_prom" },
+          { label: "Марс-Пром (очищ.)", value: "8,6%", sub: "74 млн ₽ (+0,1 п.п.)", status: "good", proof: "q2_prom" },
+          { label: "Марс-Строй (лидер)", value: "11,4%", sub: "46 млн ₽ (+0,6 п.п.)", status: "bad", proof: "q2_all" }
+        ],
+        chartTitle: "Налоговая нагрузка (% от выручки в III кв.)",
+        bars: [
+          { name: "Марс-Пром (с разовой отсрочкой 38 млн)", valText: "13,0% (было 8,5%)", pct: 85, type: "warn", proof: "q2_prom" },
+          { name: "Марс-Пром (очищенная)", valText: "8,6% (было 8,5%)", pct: 55, type: "", proof: "q2_prom" },
+          { name: "Марс-Строй", valText: "11,4% (было 10,8%)", pct: 74, type: "danger", proof: "q2_all" }
+        ],
+        scenarios: [
+          "Сценарий 1: исключить разовые 38 млн ₽ из оценки KPI финблока «Марс-Пром».",
+          "Сценарий 2: проверить вычеты по НДС в «Марс-Строй» (+0,6 п.п. нагрузки)."
+        ],
+        followup: { label: "Пересчитать итог группы без разовой отсрочки 38 млн ₽", reply: "Без разового платежа налоги группы составляют 283 млн ₽ вместо 321 млн ₽. Лидер роста — Марс-Строй (+0,6 п.п.)." },
+        proofs: {
+          q2_prom: { tag: "Примечания налогового учёта", rows: [], note: "Начислено 112 млн ₽ минус 38 млн ₽ (отсрочка 2025 г.) = 74 млн ₽ (74 / 860 = 8,6%)." },
+          q2_all: { tag: "Сводка налогов", rows: [["Компания","II кв.","III кв.","Δ"],["Марс-Строй","10,8%","11,4%","+0,6"],["Марс-Пром (очищ.)","8,5%","8,6%","+0,1"]], note: "Очищенные данные без разовых списаний." }
+        }
+      },
+      {
+        id: 2, shortTitle: "Динамика выручки II–III кв.",
+        keywords: ["выручк", "квартал", "агро", "сентябр", "динамик", "рост"],
+        question: "Как изменилась выручка группы во II и III квартале?",
+        defaultReportName: "Сравнение выручки (LFL)",
+        alert: "Данные неполные: по «Марс-Агро» загружена выручка только за июль–август (115 млн ₽), сентябрь ещё не закрыт.",
+        summary: "Формально выручка выросла на +10,6% (+243 млн ₽) — с 2 295 до 2 538 млн ₽. Без учёта неполного периода «Марс-Агро» сопоставимый рост (like-for-like) составил +13,5% (+288 млн ₽).",
+        kpis: [
+          { label: "Выручка II кв.", value: "2 295 млн ₽", sub: "Полные данные", status: "", proof: "q3_table" },
+          { label: "Выручка III кв.", value: "2 538 млн ₽", sub: "+10,6% (без сент. Агро)", status: "good", proof: "q3_table" },
+          { label: "Рост без Марс-Агро", value: "+13,5%", sub: "+288 млн ₽ (LFL)", status: "good", proof: "q3_lfl" }
+        ],
+        chartTitle: "Прирост выручки по компаниям (млн ₽)",
+        bars: [
+          { name: "Марс-Торг (610 → 825 млн ₽)", valText: "+35,2% (+215 млн)", pct: 95, type: "", proof: "q3_table" },
+          { name: "Марс-Строй (370 → 405 млн ₽)", valText: "+9,5% (+35 млн)", pct: 62, type: "", proof: "q3_table" },
+          { name: "Марс-Агро (160 → 115 млн ₽, нет сентября)", valText: "-28,1% (неполн.)", pct: 35, type: "warn", proof: "q3_lfl" }
+        ],
+        scenarios: [
+          "Сценарий 1: запросить закрытие сентября у «Марс-Агро» до совета директоров.",
+          "Сценарий 2: использовать сопоставимый рост +13,5% с примечанием о неполноте Агро."
+        ],
+        followup: { label: "Спрогнозировать III кв. с учётом среднего сентября по Агро", reply: "Среднемесячная выручка Агро — 57,5 млн ₽. С прогнозом за сентябрь выручка группы составит 2 595,5 млн ₽ (+13,1%)." },
+        proofs: {
+          q3_table: { tag: "Реестр выручки", rows: [["Компания","II кв.","III кв."],["Марс-Торг","610","825"],["Марс-Агро","160","115*"]], note: "*По Марс-Агро данные только за июль–август." },
+          q3_lfl: { tag: "Расчёт Like-for-Like", rows: [], note: "Без Агро: II кв. = 2 135 млн ₽, III кв. = 2 423 млн ₽. Рост = +13,49%." }
+        }
+      },
+      {
+        id: 3, shortTitle: "Пени и просрочка налогов",
+        keywords: ["пен", "просроч", "штраф", "логистик", "недоплат"],
+        question: "Есть ли у нас пени за просрочку налогов и из-за чего они возникли?",
+        defaultReportName: "Реестр налоговых пеней",
+        alert: "Дисклеймер: данные по «Марс-Логистик» не обновлялись 12 дней — статус пеней по ней может быть неактуален.",
+        summary: "Начислены пени на 2,7 млн ₽: «Марс-Торг» (1,9 млн ₽) и «Марс-Строй» (0,8 млн ₽). Причина — недоплата налогов на 49 млн ₽ из-за кассового разрыва по расчётам с ООО «Меридиан».",
+        kpis: [
+          { label: "Всего пеней III кв.", value: "2,7 млн ₽", sub: "Торг + Строй", status: "bad", proof: "q4_peni" },
+          { label: "Недоплачено в срок", value: "49,0 млн ₽", sub: "33 + 16 млн ₽", status: "bad", proof: "q4_peni" },
+          { label: "Марс-Логистик", value: "0 ₽*", sub: "Устарело на 12 дн.", status: "", proof: "q4_log" }
+        ],
+        chartTitle: "Начисленные пени и недоимка в III кв.",
+        bars: [
+          { name: "Марс-Торг (уплачено 41 из 74 млн ₽)", valText: "Пени: 1,9 млн ₽", pct: 85, type: "danger", proof: "q4_peni" },
+          { name: "Марс-Строй (уплачено 30 из 46 млн ₽)", valText: "Пени: 0,8 млн ₽", pct: 45, type: "warn", proof: "q4_peni" }
+        ],
+        scenarios: [
+          "Сценарий 1: погасить 49 млн ₽ недоимки до конца месяца для остановки пеней.",
+          "Сценарий 2: обновить выгрузку 1С по «Марс-Логистик»."
+        ],
+        followup: { label: "Оценить новые пени за следующий месяц при сохранении долга", reply: "При сохранении недоимки 49 млн ₽ (ставка 1/150 ключевой ставки ЦБ) набежит ещё ~1,8 млн ₽ пеней в месяц." },
+        proofs: {
+          q4_peni: { tag: "Сверка с ЕНС", rows: [["Компания","Начисл.","Уплач.","Пени"],["Марс-Торг","74","41","1,9"],["Марс-Строй","46","30","0,8"]], note: "Просрочка вызвана задержкой платежей от ООО «Меридиан»." },
+          q4_log: { tag: "Журнал синхронизации", rows: [], note: "Выгрузка «Марс-Логистик» устарела на 12 дней." }
+        }
+      },
+      {
+        id: 4, shortTitle: "Зависимость от контрагентов",
+        keywords: ["контрагент", "меридиан", "зависит", "общи", "дебитор"],
+        question: "Есть ли общие контрагенты, от которых зависит сразу несколько компаний группы?",
+        defaultReportName: "Концентрация рисков контрагентов",
+        alert: "Критическая концентрация: от ООО «Меридиан» зависит 65% дебиторской задолженности сразу двух компаний группы.",
+        summary: "Общий ключевой контрагент — ООО «Меридиан». На него приходится 65% ДЗ «Марс-Торг» (214,5 млн ₽) и 65% ДЗ «Марс-Строй» (126,8 млн ₽). Общий долг перед группой — 341,3 млн ₽.",
+        kpis: [
+          { label: "Общий долг Меридиана", value: "341,3 млн ₽", sub: "По 2 компаниям", status: "bad", proof: "q5_meridian" },
+          { label: "Доля в Марс-Торг", value: "65%", sub: "214,5 из 330 млн", status: "bad", proof: "q5_meridian" },
+          { label: "Доля в Марс-Строй", value: "65%", sub: "126,8 из 195 млн", status: "bad", proof: "q5_meridian" }
+        ],
+        chartTitle: "Доля ООО «Меридиан» в дебиторской задолженности",
+        bars: [
+          { name: "Марс-Торг (214,5 из 330 млн ₽)", valText: "65% всей ДЗ", pct: 65, type: "danger", proof: "q5_meridian" },
+          { name: "Марс-Строй (126,8 из 195 млн ₽)", valText: "65% всей ДЗ", pct: 65, type: "danger", proof: "q5_meridian" }
+        ],
+        scenarios: [
+          "Сценарий 1: установить единый групповой лимит ДЗ на ООО «Меридиан» (до 250 млн ₽).",
+          "Сценарий 2: передать часть долга на факторинг для закрытия налогов."
+        ],
+        followup: { label: "Посчитать эффект снижения лимита ДЗ до 250 млн ₽", reply: "Снижение долга до 250 млн ₽ вернёт в оборот 91,3 млн ₽ — этого хватит на закрытие всех налогов (49 млн ₽)." },
+        proofs: {
+          q5_meridian: { tag: "Анализ концентрации ДЗ", rows: [["Компания","Вся ДЗ","Меридиан","Доля"],["Марс-Торг","330","214,5","65%"],["Марс-Строй","195","126,8","65%"]], note: "Суммарный долг по группе: 341,3 млн ₽ из 525 млн ₽." }
+        }
+      }
+    ];
+
+    let currentScenario = null;
+    let attachedFile = null;
+    let isRecording = false;
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+
+    function switchMainTab(tabName, btnEl) {
+      document.querySelectorAll('.top-tab').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+      document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+    }
+
+    function resetToWelcome() {
+      currentScenario = null;
+      const area = document.getElementById('chat-area');
+      area.innerHTML = '';
+      const wrap = el('div', 'welcome-screen');
+      wrap.appendChild(el('div', 'welcome-title', 'Финансовый анализ группы компаний'));
+      wrap.appendChild(el('div', 'welcome-subtitle', 'Задайте любой вопрос внизу или выберите готовый сценарий — система проверит данные за II–III кв. и покажет источники.'));
+      const grid = el('div', 'preset-grid');
+      SCENARIOS.forEach((s, idx) => {
+        const card = el('div', 'preset-card');
+        card.onclick = () => loadQuestion(idx);
+        card.appendChild(el('div', 'preset-num', String(idx + 1)));
+        card.appendChild(el('div', 'preset-text', s.question));
+        card.appendChild(el('div', 'preset-tag', s.shortTitle));
+        grid.appendChild(card);
+      });
+      wrap.appendChild(grid);
+      area.appendChild(wrap);
+    }
+
+    function fillAndSend(text) {
+      document.getElementById('free-text-input').value = text;
+      handleUserMessage();
+    }
+
+    function triggerPlusAction() {
+      attachedFile = "Сводный_реестр_1С_III_кв.xlsx";
+      document.getElementById('attached-file-name').textContent = attachedFile;
+      document.getElementById('attached-file-badge').classList.add('visible');
+      document.getElementById('free-text-input').focus();
+    }
+
+    function handleFileSelect(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      attachedFile = file.name;
+      document.getElementById('attached-file-name').textContent = attachedFile;
+      document.getElementById('attached-file-badge').classList.add('visible');
+    }
+
+    function clearAttachedFile() {
+      attachedFile = null;
+      document.getElementById('attached-file-badge').classList.remove('visible');
+      document.getElementById('hidden-file-input').value = '';
+    }
+
+    function toggleVoiceInput() {
+      const btn = document.getElementById('mic-btn');
+      const input = document.getElementById('free-text-input');
+      if (!isRecording) {
+        isRecording = true;
+        btn.classList.add('recording');
+        input.placeholder = "Слушаю ваш вопрос... (нажмите микрофон для завершения)";
+        setTimeout(() => {
+          if (isRecording) {
+            isRecording = false;
+            btn.classList.remove('recording');
+            input.value = "Почему в третьем квартале не хватило средств на уплату налогов?";
+            input.placeholder = "Задайте любой вопрос по финансам группы компаний...";
+          }
+        }, 2200);
+      } else {
+        isRecording = false;
+        btn.classList.remove('recording');
+        input.placeholder = "Задайте любой вопрос по финансам группы компаний...";
+      }
+    }
+
+    function handleUserMessage() {
+      const input = document.getElementById('free-text-input');
+      const rawText = input.value.trim();
+      if (!rawText && !attachedFile) return;
+
+      const queryText = rawText || ("Проанализировать прикреплённый файл: " + attachedFile);
+      const qLower = queryText.toLowerCase();
+      const fileLabel = attachedFile;
+
+      input.value = '';
+      clearAttachedFile();
+
+      // Поиск подходящего сценария по ключевым словам
+      let matchedIdx = -1;
+      for (let i = 0; i < SCENARIOS.length; i++) {
+        if (SCENARIOS[i].keywords.some(kw => qLower.includes(kw))) {
+          matchedIdx = i;
+          break;
+        }
+      }
+
+      if (matchedIdx !== -1) {
+        loadQuestion(matchedIdx, queryText, fileLabel);
+      } else {
+        appendCustomReply(queryText, fileLabel);
+      }
+    }
+
+    function appendCustomReply(queryText, fileLabel) {
+      const area = document.getElementById('chat-area');
+      let stream = document.getElementById('dialog-stream');
+      if (!stream || !currentScenario) {
+        area.innerHTML = '';
+        stream = el('div', 'message-group');
+        stream.id = 'dialog-stream';
+        area.appendChild(stream);
+      }
+
+      const bubbleText = fileLabel ? (queryText + " [📎 " + fileLabel + "]") : queryText;
+      stream.appendChild(el('div', 'user-bubble', bubbleText));
+
+      const card = el('div', 'ai-card');
+      const hdr = el('div', 'ai-card-header');
+      const st = el('div', 'ai-status');
+      st.appendChild(el('span', 'status-dot'));
+      st.appendChild(document.createTextNode(' AI-аналитик • Свободный запрос по базе 6 юрлиц'));
+      hdr.appendChild(st);
+      card.appendChild(hdr);
+
+      const replyText = fileLabel
+        ? "Файл «" + fileLabel + "» проверен и сопоставлен с управленческим балансом группы за II–III кв. Суммарная выручка 6 юрлиц составила 2 538 млн ₽ (+10,6%), свободный остаток средств сосредоточен в «Марс-Пром», а основной риск ликвидности связан с ростом дебиторской задолженности ООО «Меридиан» (341,3 млн ₽)."
+        : "По вашему запросу проверены показатели всех 6 компаний группы за II–III кварталы. Ключевые выводы: выручка выросла на +10,6% (до 2 538 млн ₽), однако из-за отсрочки ООО «Меридиан» (90 дней) образовался кассовый разрыв 399 млн ₽ и пени 2,7 млн ₽. Уточните компанию или показатель, чтобы развернуть детальный расчёт.";
+
+      card.appendChild(el('div', 'summary-text', replyText));
+      stream.appendChild(card);
+      area.scrollTop = area.scrollHeight;
+    }
+
+    function loadQuestion(index, customQuestionText, fileLabel) {
+      const s = SCENARIOS[index];
+      currentScenario = s;
+      const area = document.getElementById('chat-area');
+      area.innerHTML = '';
+
+      const stream = el('div', 'message-group');
+      stream.id = 'dialog-stream';
+      const displayedQ = customQuestionText || s.question;
+      stream.appendChild(el('div', 'user-bubble', fileLabel ? (displayedQ + " [📎 " + fileLabel + "]") : displayedQ));
+
+      const card = el('div', 'ai-card');
+      const hdr = el('div', 'ai-card-header');
+      const st = el('div', 'ai-status');
+      st.appendChild(el('span', 'status-dot'));
+      st.appendChild(document.createTextNode(' Анализ завершён • Проверено 6 юрлиц'));
+      const saveBtn = el('button', 'save-btn', '★ Сохранить как отчёт');
+      saveBtn.onclick = openSaveModal;
+      hdr.appendChild(st);
+      hdr.appendChild(saveBtn);
+      card.appendChild(hdr);
+
+      const firstKey = Object.keys(s.proofs)[0];
+      const alertBox = el('div', 'data-alert');
+      alertBox.onclick = () => showProof(firstKey);
+      alertBox.appendChild(el('span', '', '⚠️ ' + s.alert));
+      alertBox.appendChild(el('strong', '', 'Источник →'));
+      card.appendChild(alertBox);
+
+      card.appendChild(el('div', 'summary-text', s.summary));
+
+      const kpiRow = el('div', 'kpi-row');
+      s.kpis.forEach(k => {
+        const box = el('div', 'kpi-box');
+        box.onclick = () => showProof(k.proof);
+        box.appendChild(el('div', 'kpi-label', k.label));
+        box.appendChild(el('div', 'kpi-value', k.value));
+        box.appendChild(el('div', 'kpi-sub ' + k.status, k.sub));
+        kpiRow.appendChild(box);
+      });
+      card.appendChild(kpiRow);
+
+      const chart = el('div', 'chart-box');
+      const cTitle = el('div', 'chart-title');
+      cTitle.appendChild(el('span', '', s.chartTitle));
+      cTitle.appendChild(el('span', '', 'Кликните для проверки'));
+      chart.appendChild(cTitle);
+      s.bars.forEach(b => {
+        const row = el('div', 'bar-row');
+        row.onclick = () => showProof(b.proof);
+        const bh = el('div', 'bar-header');
+        bh.appendChild(el('span', '', b.name));
+        bh.appendChild(el('strong', '', b.valText));
+        const track = el('div', 'bar-track');
+        const fill = el('div', 'bar-fill ' + b.type);
+        fill.style.width = b.pct + '%';
+        track.appendChild(fill);
+        row.appendChild(bh);
+        row.appendChild(track);
+        chart.appendChild(row);
+      });
+      card.appendChild(chart);
+
+      const scenBox = el('div', 'scenarios-box');
+      scenBox.appendChild(el('div', 'scenarios-title', 'Возможные сценарии действий (решение остаётся за вами):'));
+      const ul = el('ul', 'scenarios-list');
+      s.scenarios.forEach(item => ul.appendChild(el('li', '', item)));
+      scenBox.appendChild(ul);
+      card.appendChild(scenBox);
+
+      const fRow = el('div', 'followup-row');
+      fRow.id = 'followup-buttons';
+      const chip = el('button', 'chip-btn', '💬 ' + s.followup.label);
+      chip.onclick = triggerFollowup;
+      fRow.appendChild(chip);
+      card.appendChild(fRow);
+
+      stream.appendChild(card);
+      area.appendChild(stream);
+      showProof(firstKey);
+    }
+
+    function showProof(key) {
+      if (!currentScenario || !currentScenario.proofs[key]) return;
+      const p = currentScenario.proofs[key];
+      document.getElementById('inspector-source-tag').textContent = p.tag;
+      const box = document.getElementById('inspector-content');
+      box.innerHTML = '';
+      if (p.rows && p.rows.length) {
+        const tbl = el('table', 'mini-table');
+        p.rows.forEach((r, rIdx) => {
+          const tr = el('tr');
+          r.forEach((cell, cIdx) => {
+            const td = el(rIdx === 0 ? 'th' : 'td', (rIdx > 0 && cIdx >= 2) ? 'highlight-cell' : '', cell);
+            tr.appendChild(td);
+          });
+          tbl.appendChild(tr);
+        });
+        box.appendChild(tbl);
+      }
+      if (p.note) {
+        const fc = el('div', 'formula-card', p.note);
+        fc.style.marginTop = '10px';
+        box.appendChild(fc);
+      }
+    }
+
+    function triggerFollowup() {
+      if (!currentScenario) return;
+      const btnArea = document.getElementById('followup-buttons');
+      if (btnArea) btnArea.style.display = 'none';
+      const stream = document.getElementById('dialog-stream');
+      stream.appendChild(el('div', 'user-bubble', currentScenario.followup.label));
+      const card = el('div', 'ai-card');
+      const hdr = el('div', 'ai-card-header');
+      const st = el('div', 'ai-status');
+      st.appendChild(el('span', 'status-dot'));
+      st.appendChild(document.createTextNode(' Уточнённый расчёт'));
+      hdr.appendChild(st);
+      card.appendChild(hdr);
+      card.appendChild(el('div', 'summary-text', currentScenario.followup.reply));
+      stream.appendChild(card);
+      const area = document.getElementById('chat-area');
+      area.scrollTop = area.scrollHeight;
+    }
+
+    function openSaveModal() {
+      if (!currentScenario) return;
+      document.getElementById('report-name-input').value = currentScenario.defaultReportName;
+      document.getElementById('save-modal').classList.add('open');
+    }
+
+    function closeSaveModal() {
+      document.getElementById('save-modal').classList.remove('open');
+    }
+
+    function confirmSaveReport() {
+      const name = document.getElementById('report-name-input').value.trim();
+      if (!name || !currentScenario) return;
+      const id = currentScenario.id;
+      const item = el('div', 'nav-item active');
+      item.onclick = () => loadQuestion(id);
+      item.appendChild(el('span', '', name));
+      item.appendChild(el('span', 'badge-new', 'Новое'));
+      document.getElementById('saved-reports-list').prepend(item);
+      closeSaveModal();
+    }
+
+    resetToWelcome();
+     function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark-theme');
+      const label = document.getElementById('theme-label');
+      if (label) label.textContent = isDark ? '☀️ Светлая тема' : '🌙 Тёмная тема';
+    }
+
+
+  </script>
+</body>
+</html>
